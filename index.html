@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>세로형 트리 대진표 (2인팀)</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "맑은 고딕", system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    header {
+      padding: 10px 16px;
+      background: #1976d2;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    select {
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 13px;
+    }
+
+    .btn {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      background: #fff;
+      color: #1976d2;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn.secondary {
+      background: #eeeeee;
+      color: #333;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    main {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .info-header {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .info-header h2 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 6px;
+    }
+
+    .info-table-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-top: 6px;
+      margin-bottom: 8px;
+    }
+
+    .info-table {
+      font-size: 13px;
+    }
+
+    .info-table td {
+      padding: 1px 4px;
+    }
+
+    .info-table td:first-child {
+      width: 60px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 320px) 1fr;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 940px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .input-box {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      font-size: 13px;
+    }
+
+    .input-box h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 260px;
+      resize: vertical;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      padding: 6px;
+      font-size: 12px;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    textarea[readonly] {
+      background: #f0f0f0;
+    }
+
+    .btn-row {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .small-hint {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #777;
+    }
+
+    .bracket-wrapper {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      overflow-x: auto;
+    }
+
+    #bracketSVG {
+      max-width: none;
+    }
+
+    /* 관리자 로그인 영역 */
+    .admin-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      align-items: flex-end;
+    }
+
+    .admin-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .admin-panel input {
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      padding: 0 4px;
+      font-size: 12px;
+    }
+
+    .admin-status {
+      margin-left: 4px;
+      font-weight: 600;
+    }
+
+    .info-edit-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .info-edit-row input {
+      width: 110px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>세로형 트리 대진표</h1>
+
+  <div class="controls">
+    <span>라운드:</span>
+    <select id="sizeSelect">
+      <option value="16">16강</option>
+      <option value="32" selected>32강</option>
+      <option value="64">64강</option>
+      <option value="128">128강</option>
+    </select>
+    <button class="btn" id="generateBtn">대진표 생성/저장</button>
+    <button class="btn secondary" id="sampleBtn">샘플</button>
+    <button class="btn secondary" id="clearBtn">초기화</button>
+  </div>
+
+  <div class="admin-panel">
+    <div class="admin-row">
+      <span>관리자:</span>
+      <input id="adminId" placeholder="ID" style="width:80px;">
+      <input id="adminPw" type="password" placeholder="PW" style="width:80px;">
+      <button class="btn" id="loginBtn" style="padding:4px 8px;">로그인</button>
+      <button class="btn secondary" id="logoutBtn" style="padding:4px 8px; display:none;">로그아웃</button>
+      <span id="adminStatus" class="admin-status">열람 전용</span>
+    </div>
+    <div class="info-edit-row">
+      <span>일시:</span><input id="dateInput" placeholder="예) 2025.05.05" />
+      <span>장소:</span><input id="placeInput" placeholder="코트장" />
+      <span>주관:</span><input id="hostInput" placeholder="기관명" />
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="info-header">
+    <h2>대&nbsp;&nbsp;진&nbsp;&nbsp;표</h2>
+    <div class="info-table-wrapper">
+      <table class="info-table">
+        <tr><td>일&nbsp;&nbsp;&nbsp;시 :</td><td id="infoDate"></td></tr>
+        <tr><td>장&nbsp;&nbsp;&nbsp;소 :</td><td id="infoPlace"></td></tr>
+        <tr><td>주&nbsp;&nbsp;&nbsp;관 :</td><td id="infoHost"></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="layout">
+    <!-- 왼쪽: 입력 -->
+    <div class="input-box">
+      <h3>팀(2인) 입력</h3>
+      <div class="hint">
+        · 한 줄에 한 팀씩 입력합니다.<br/>
+        · 형식: <b>선수1, 선수2</b> (쉼표 / 슬래시 / 공백 모두 구분자로 인식)<br/>
+        &nbsp;&nbsp;예) 문형수, 김솔비<br/>
+        · 1라운드에서는<br/>
+        &nbsp;&nbsp;문 김<br/>
+        &nbsp;&nbsp;형 솔<br/>
+        &nbsp;&nbsp;수 비<br/>
+        처럼 두 명 이름을 세로로 나란히 표시합니다.<br/>
+        · 팀 박스를 <b>왼쪽 클릭</b> = 승자 선택<br/>
+        · 팀 박스를 <b>우클릭</b> = 해당 팀 이름(두 명) 수정
+      </div>
+      <textarea id="playerInput"
+        placeholder="예)&#10;문형수, 김솔비&#10;홍길동 / 이순신&#10;김유신 박문수"></textarea>
+      <div class="btn-row">
+        <button class="btn" id="generateBtn2">대진표 생성/저장</button>
+        <button class="btn secondary" id="clearInputBtn">입력 지우기</button>
+      </div>
+      <div class="small-hint">
+        · <b>관리자 로그인 시에만</b> 수정, 저장, 승자 선택이 가능합니다.<br/>
+        · 일반 접속자는 대진표와 상단 정보(일시/장소/주관)를 보기만 할 수 있습니다.
+      </div>
+    </div>
+
+    <!-- 오른쪽: 트리 대진표 -->
+    <div class="bracket-wrapper">
+      <div id="bracketContainer">
+        <!-- SVG가 여기 생성됩니다 -->
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  // ── 관리자 정보 ─────────────────
+  let isAdmin = false;
+  const ADMIN_ID = "김경화";
+  const ADMIN_PW = "1";
+
+  // ── 상단 정보(일시/장소/주관) ─────────────────
+  const headerInfo = {
+    date: "",
+    place: "",
+    host: ""
+  };
+
+  const infoDate = document.getElementById("infoDate");
+  const infoPlace = document.getElementById("infoPlace");
+  const infoHost = document.getElementById("infoHost");
+  const dateInput = document.getElementById("dateInput");
+  const placeInput = document.getElementById("placeInput");
+  const hostInput = document.getElementById("hostInput");
+
+  function applyHeaderInfoToView() {
+    infoDate.textContent = headerInfo.date;
+    infoPlace.textContent = headerInfo.place;
+    infoHost.textContent = headerInfo.host;
+    dateInput.value = headerInfo.date;
+    placeInput.value = headerInfo.place;
+    hostInput.value = headerInfo.host;
+  }
+
+  function updateHeaderInfoFromInputs() {
+    if (!isAdmin) return;
+    headerInfo.date = dateInput.value.trim();
+    headerInfo.place = placeInput.value.trim();
+    headerInfo.host = hostInput.value.trim();
+    applyHeaderInfoToView();
+  }
+
+  dateInput.addEventListener("change", updateHeaderInfoFromInputs);
+  placeInput.addEventListener("change", updateHeaderInfoFromInputs);
+  hostInput.addEventListener("change", updateHeaderInfoFromInputs);
+
+  // ── 대진 데이터 ─────────────────
+  let currentSize = 32;        // 16/32/64/128
+  let rounds = [];             // [round][slot] 팀 문자열
+  let positions = [];          // [round][slot] 좌표
+
+  const sizeSelect = document.getElementById("sizeSelect");
+  const playerInput = document.getElementById("playerInput");
+
+  const generateBtn = document.getElementById("generateBtn");
+  const generateBtn2 = document.getElementById("generateBtn2");
+  const sampleBtn = document.getElementById("sampleBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const clearInputBtn = document.getElementById("clearInputBtn");
+
+  const adminIdInput = document.getElementById("adminId");
+  const adminPwInput = document.getElementById("adminPw");
+  const loginBtn = document.getElementById("loginBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const adminStatus = document.getElementById("adminStatus");
+
+  // ── 관리자 UI 갱신 ─────────────────
+  function updateAdminUI() {
+    if (isAdmin) {
+      adminStatus.textContent = "관리자 모드";
+      loginBtn.style.display = "none";
+      adminIdInput.style.display = "none";
+      adminPwInput.style.display = "none";
+      logoutBtn.style.display = "inline-block";
+
+      sizeSelect.disabled = false;
+      playerInput.readOnly = false;
+      generateBtn.disabled = false;
+      generateBtn2.disabled = false;
+      sampleBtn.disabled = false;
+      clearBtn.disabled = false;
+      clearInputBtn.disabled = false;
+
+      dateInput.disabled = false;
+      placeInput.disabled = false;
+      hostInput.disabled = false;
+    } else {
+      adminStatus.textContent = "열람 전용";
+      loginBtn.style.display = "inline-block";
+      adminIdInput.style.display = "inline-block";
+      adminPwInput.style.display = "inline-block";
+      logoutBtn.style.display = "none";
+
+      sizeSelect.disabled = true;
+      playerInput.readOnly = true;
+      generateBtn.disabled = true;
+      generateBtn2.disabled = true;
+      sampleBtn.disabled = true;
+      clearBtn.disabled = true;
+      clearInputBtn.disabled = true;
+
+      dateInput.disabled = true;
+      placeInput.disabled = true;
+      hostInput.disabled = true;
+    }
+  }
+
+  function handleLogin() {
+    const id = adminIdInput.value.trim();
+    const pw = adminPwInput.value.trim();
+    if (id === ADMIN_ID && pw === ADMIN_PW) {
+      isAdmin = true;
+      alert("관리자 로그인 되었습니다.");
+    } else {
+      isAdmin = false;
+      alert("ID 또는 비밀번호가 올바르지 않습니다. (열람 전용)");
+    }
+    updateAdminUI();
+  }
+
+  function handleLogout() {
+    isAdmin = false;
+    updateAdminUI();
+  }
+
+  loginBtn.addEventListener("click", handleLogin);
+  logoutBtn.addEventListener("click", handleLogout);
+
+  // ── 라운드 구조 초기화 ─────────────────
+  function initRounds() {
+    rounds = [];
+    let size = currentSize;
+    let r = 0;
+    while (size >= 1) {
+      rounds[r] = new Array(size).fill("");
+      size = size / 2;
+      r++;
+    }
+    // rounds[0] = 1라운드(팀), rounds[last] = 우승
+  }
+
+  // "선수1, 선수2" 한 줄 파싱 → 팀 문자열 그대로 저장
+  function parseLine(line) {
+    return line.trim();
+  }
+
+  // 팀 문자열에서 두 선수 이름 분리
+  function parseTeamString(teamStr) {
+    const s = teamStr.trim();
+    if (!s) return ["", ""];
+    let sep = ",";
+    if (s.includes(",")) sep = ",";
+    else if (s.includes("/")) sep = "/";
+    else if (s.includes(" ")) sep = " ";
+    const parts = s.split(sep).map(p => p.trim()).filter(p => p.length > 0);
+    return [parts[0] || "", parts[1] || ""];
+  }
+
+  // 입력 내용으로 1라운드 채우기
+  function generateFromInput() {
+    if (!isAdmin) {
+      alert("관리자만 대진표를 생성/저장할 수 있습니다.");
+      return;
+    }
+
+    initRounds();
+    const text = playerInput.value.trim();
+    const lines = text.length
+      ? text.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0)
+      : [];
+
+    const max = Math.min(currentSize, lines.length);
+    for (let i = 0; i < max; i++) {
+      const teamStr = parseLine(lines[i]);
+      rounds[0][i] = teamStr;
+    }
+    renderBracket();
+  }
+
+  // 좌표 계산
+  function computePositions() {
+    positions = [];
+    const roundsCount = rounds.length;
+    const depthMax = roundsCount - 1;
+    const firstRoundSize = rounds[0].length;
+
+    const MARGIN_LEFT = 40;
+    const PLAYER_GAP_X = 60;   // 팀이니 조금 넓게
+    const MARGIN_TOP = 20;
+    const LEVEL_GAP_Y = 70;
+
+    // round 0 (선수) – 맨 아래
+    const yFirst = MARGIN_TOP + depthMax * LEVEL_GAP_Y;
+    positions[0] = [];
+    for (let i = 0; i < firstRoundSize; i++) {
+      const x = MARGIN_LEFT + i * PLAYER_GAP_X;
+      positions[0][i] = { x, y: yFirst };
+    }
+
+    // 위 라운드들
+    for (let r = 1; r <= depthMax; r++) {
+      positions[r] = [];
+      const nodeCount = rounds[r].length;
+      const depthFromTop = depthMax - r; // 우승이 0
+      const y = MARGIN_TOP + depthFromTop * LEVEL_GAP_Y;
+
+      for (let i = 0; i < nodeCount; i++) {
+        const child1 = positions[r - 1][2 * i];
+        const child2 = positions[r - 1][2 * i + 1];
+        const x = (child1.x + child2.x) / 2;
+        positions[r][i] = { x, y };
+      }
+    }
+
+    const totalWidth = 40 + (firstRoundSize - 1) * PLAYER_GAP_X + 40;
+    const totalHeight = MARGIN_TOP + depthMax * LEVEL_GAP_Y + 80;
+
+    return { totalWidth, totalHeight };
+  }
+
+  // 팀을 세로로 그리기 (문 김 / 형 솔 / 수 비 ...)
+  function drawTeamVertical(group, centerX, baseY, teamStr) {
+    const [p1, p2] = parseTeamString(teamStr);
+    const chars1 = [...p1];
+    const chars2 = [...p2];
+    const rows = Math.max(chars1.length, chars2.length);
+    if (rows === 0) return;
+
+    const rowGap = 11;
+    const startY = baseY + 20;   // 첫 줄 위치
+    const x1 = centerX - 7;
+    const x2 = centerX + 7;
+
+    for (let r = 0; r < rows; r++) {
+      const ch1 = chars1[r] || "";
+      const ch2 = chars2[r] || "";
+      const y = startY + r * rowGap;
+
+      if (ch1) {
+        const t1 = document.createElementNS(SVG_NS, "text");
+        t1.setAttribute("x", x1);
+        t1.setAttribute("y", y);
+        t1.setAttribute("font-size", "11");
+        t1.setAttribute("text-anchor", "middle");
+        t1.textContent = ch1;
+        group.appendChild(t1);
+      }
+
+      if (ch2) {
+        const t2 = document.createElementNS(SVG_NS, "text");
+        t2.setAttribute("x", x2);
+        t2.setAttribute("y", y);
+        t2.setAttribute("font-size", "11");
+        t2.setAttribute("text-anchor", "middle");
+        t2.textContent = ch2;
+        group.appendChild(t2);
+      }
+    }
+  }
+
+  // 브래킷 그리기
+  function renderBracket() {
+    const container = document.getElementById("bracketContainer");
+    container.innerHTML = "";
+
+    if (!rounds.length) return;
+
+    const { totalWidth, totalHeight } = computePositions();
+    const roundsCount = rounds.length;
+    const depthMax = roundsCount - 1;
+
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("id", "bracketSVG");
+    svg.setAttribute("width", totalWidth);
+    svg.setAttribute("height", totalHeight);
+    svg.setAttribute("viewBox", `0 0 ${totalWidth} ${totalHeight}`);
+
+    function drawLine(x1, y1, x2, y2, color = "#000", width = 1) {
+      const line = document.createElementNS(SVG_NS, "line");
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+      line.setAttribute("stroke", color);
+      line.setAttribute("stroke-width", width);
+      svg.appendChild(line);
+      return line;
+    }
+
+    // 매치 라인 그리기 (1라운드 위부터)
+    for (let r = 1; r <= depthMax; r++) {
+      const nodeCount = rounds[r].length;
+
+      for (let i = 0; i < nodeCount; i++) {
+        const parentPos = positions[r][i];
+        const child1Pos = positions[r - 1][2 * i];
+        const child2Pos = positions[r - 1][2 * i + 1];
+
+        const child1Name = rounds[r - 1][2 * i];
+        const child2Name = rounds[r - 1][2 * i + 1];
+        const parentName = rounds[r][i];
+
+        let winnerSide = null;
+        if (parentName && parentName === child1Name) winnerSide = 0;
+        else if (parentName && parentName === child2Name) winnerSide = 1;
+
+        const midY = (child1Pos.y + child2Pos.y) / 2;
+
+        let centralColor = "#000", centralWidth = 1;
+        let leftColor = "#000", leftWidth = 1;
+        let rightColor = "#000", rightWidth = 1;
+
+        if (winnerSide === 0) {
+          centralColor = leftColor = "#e53935";
+          centralWidth = leftWidth = 2;
+        } else if (winnerSide === 1) {
+          centralColor = rightColor = "#e53935";
+          centralWidth = rightWidth = 2;
+        }
+
+        // 부모 -> mid 수직
+        drawLine(parentPos.x, parentPos.y, parentPos.x, midY, centralColor, centralWidth);
+        // mid -> child1 수평, child1 -> 아래
+        drawLine(parentPos.x, midY, child1Pos.x, midY, leftColor, leftWidth);
+        drawLine(child1Pos.x, midY, child1Pos.x, child1Pos.y, leftColor, leftWidth);
+        // mid -> child2 수평, child2 -> 아래
+        drawLine(parentPos.x, midY, child2Pos.x, midY, rightColor, rightWidth);
+        drawLine(child2Pos.x, midY, child2Pos.x, child2Pos.y, rightColor, rightWidth);
+      }
+    }
+
+    // 1) 1라운드 팀 세로 표시
+    const firstRoundSize = rounds[0].length;
+    for (let i = 0; i < firstRoundSize; i++) {
+      const pos = positions[0][i];
+      const teamStr = rounds[0][i] || "";
+
+      // 기준 점
+      drawLine(pos.x, pos.y, pos.x, pos.y + 8, "#000", 1);
+
+      const g = document.createElementNS(SVG_NS, "g");
+      g.setAttribute("data-round", "0");
+      g.setAttribute("data-index", String(i));
+
+      // 팀 세로 표기
+      drawTeamVertical(g, pos.x, pos.y, teamStr);
+
+      // 클릭 이벤트
+      g.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!isAdmin) {
+          alert("관리자만 승자를 선택할 수 있습니다.");
+          return;
+        }
+        onNodeClick(0, i);
+      });
+
+      g.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isAdmin) {
+          alert("관리자만 팀을 수정할 수 있습니다.");
+          return;
+        }
+        editLeaf(i);
+      });
+
+      svg.appendChild(g);
+    }
+
+    // 2) 상위 라운드 노드: **이름은 표시하지 않고 클릭 영역만 생성**
+    for (let r = 1; r <= depthMax; r++) {
+      const nodeCount = rounds[r].length;
+      for (let i = 0; i < nodeCount; i++) {
+        const pos = positions[r][i];
+
+        const g = document.createElementNS(SVG_NS, "g");
+        g.setAttribute("data-round", String(r));
+        g.setAttribute("data-index", String(i));
+
+        // 보이지 않는 클릭 영역 (우승 제외 전 라운드에서 이름은 안 보이게)
+        const clickArea = document.createElementNS(SVG_NS, "circle");
+        clickArea.setAttribute("cx", pos.x);
+        clickArea.setAttribute("cy", pos.y);
+        clickArea.setAttribute("r", 12);
+        clickArea.setAttribute("fill", "white");
+        clickArea.setAttribute("fill-opacity", "0");
+        clickArea.setAttribute("pointer-events", "all");
+        g.appendChild(clickArea);
+
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!isAdmin) {
+            alert("관리자만 승자를 선택할 수 있습니다.");
+            return;
+          }
+          onNodeClick(r, i);
+        });
+
+        svg.appendChild(g);
+      }
+    }
+
+    // 우승 라벨 (여기에서만 이름 표기)
+    const championName = rounds[depthMax][0] || "";
+    if (championName) {
+      const pos = positions[depthMax][0];
+      const t = document.createElementNS(SVG_NS, "text");
+      t.setAttribute("x", pos.x);
+      t.setAttribute("y", pos.y - 20);
+      t.setAttribute("font-size", "12");
+      t.setAttribute("text-anchor", "middle");
+      t.textContent = `우승: ${championName}`;
+      svg.appendChild(t);
+    }
+
+    container.appendChild(svg);
+  }
+
+  // 노드 클릭 → 윗 라운드로 승자 올리기
+  function onNodeClick(roundIndex, slotIndex) {
+    const teamStr = rounds[roundIndex][slotIndex];
+    if (!teamStr) return;
+
+    const upperRound = roundIndex + 1;
+    if (upperRound >= rounds.length) return;
+
+    const matchIndex = Math.floor(slotIndex / 2);
+    rounds[upperRound][matchIndex] = teamStr;
+
+    // 위쪽 경로 초기화
+    for (let r = upperRound + 1; r < rounds.length; r++) {
+      const offset = r - upperRound;
+      const idx = Math.floor(matchIndex / Math.pow(2, offset));
+      rounds[r][idx] = "";
+    }
+
+    renderBracket();
+  }
+
+  // 하단 팀 수정
+  function editLeaf(index) {
+    const currentTeam = rounds[0][index] || "";
+    const answer = window.prompt(
+      "팀을 입력하세요. (예: 문형수, 김솔비)",
+      currentTeam
+    );
+    if (answer === null) return;
+
+    rounds[0][index] = answer.trim();
+
+    // 이 자리에서 올라간 승자/경로 초기화
+    const roundsCount = rounds.length;
+    for (let r = 1; r < roundsCount; r++) {
+      const idx = Math.floor(index / Math.pow(2, r));
+      rounds[r][idx] = "";
+    }
+
+    renderBracket();
+  }
+
+  // 샘플 데이터
+  function fillSample() {
+    if (!isAdmin) {
+      alert("관리자만 샘플을 생성할 수 있습니다.");
+      return;
+    }
+    const lines = [];
+    const count = currentSize;
+    for (let i = 1; i <= count; i++) {
+      lines.push(`선수A${i}, 선수B${i}`);
+    }
+    playerInput.value = lines.join("\n");
+    generateFromInput();
+  }
+
+  // 이벤트 바인딩
+  generateBtn.addEventListener("click", generateFromInput);
+  generateBtn2.addEventListener("click", generateFromInput);
+  sampleBtn.addEventListener("click", fillSample);
+
+  clearBtn.addEventListener("click", () => {
+    if (!isAdmin) {
+      alert("관리자만 초기화할 수 있습니다.");
+      return;
+    }
+    playerInput.value = "";
+    initRounds();
+    renderBracket();
+  });
+
+  clearInputBtn.addEventListener("click", () => {
+    if (!isAdmin) {
+      alert("관리자만 입력을 지울 수 있습니다.");
+      return;
+    }
+    playerInput.value = "";
+  });
+
+  sizeSelect.addEventListener("change", () => {
+    if (!isAdmin) {
+      sizeSelect.value = String(currentSize);
+      alert("관리자만 라운드를 변경할 수 있습니다.");
+      return;
+    }
+    currentSize = parseInt(sizeSelect.value, 10);
+    generateFromInput();
+  });
+
+  // 초기 세팅 (열람 전용 모드)
+  initRounds();
+  renderBracket();
+  applyHeaderInfoToView();
+  updateAdminUI();
+</script>
+</body>
+</html>
